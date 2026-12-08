@@ -108,6 +108,41 @@ function fixture(t) {
     deny: (id) => (denyReward = id),
   };
 }
+
+test('application pause stays visible and does not resume an external pause', async t => {
+  const f = fixture(t);
+  await f.twitch.publish(f.r.id);
+  const remote = f.remote[0];
+  remote.is_paused = false;
+  f.store.setMeta('paused', true);
+  await f.twitch.refreshRewards();
+  assert.equal(remote.is_paused, true);
+  assert.equal(remote.is_enabled, true);
+  f.store.setMeta('paused', false);
+  await f.twitch.refreshRewards();
+  assert.equal(remote.is_paused, false);
+  remote.is_paused = true;
+  await f.twitch.refreshRewards();
+  assert.equal(remote.is_paused, true);
+});
+
+test('pending archive pagination reaches new purchases beyond 500 entries', async t => {
+  const f = fixture(t);
+  await f.twitch.publish(f.r.id);
+  const rows = Array.from({ length: 551 }, (_, i) => ({ id: 'archive-' + i, user_name: 'Viewer', status: 'UNFULFILLED' }));
+  f.twitch.fetchImpl = async url => {
+    const u = new URL(url);
+    if (!u.searchParams.has('status')) return Response.json({ data: f.remote });
+    const offset = Number(u.searchParams.get('after') || 0);
+    return Response.json({ data: rows.slice(offset, offset + 50), pagination: offset + 50 < rows.length ? { cursor: String(offset + 50) } : {} });
+  };
+  await f.twitch.tick();
+  assert.equal(f.store.jobs().length, 500);
+  await f.twitch.tick();
+  assert.equal(f.store.jobs().length, 551);
+  await f.twitch.tick();
+  assert.equal(f.store.jobs().length, 551);
+});
 test("create/update/delete affect only owned reward and carry Twitch options", async (t) => {
   const f = fixture(t);
   await f.twitch.publish(f.r.id);
@@ -157,7 +192,7 @@ test("new reward creation sends selected color, price and all configurable limit
   assert.equal(body.max_per_user_per_stream, 2);
   assert.equal(body.global_cooldown_seconds, 45);
   assert.equal(body.is_enabled, false);
-  assert.equal(body.should_redemptions_skip_request_queue, true);
+  assert.equal(body.should_redemptions_skip_request_queue, false);
   assert.equal(f.remote[0].is_paused, true);
 });
 test("existing title is never silently claimed", async (t) => {
@@ -193,7 +228,7 @@ test("pending purchase prevents reward deletion and auto-fulfillment", async (t)
   assert.equal(f.requests.filter((x) => x.method === "DELETE").length, 0);
   assert.equal(f.remote[0].is_paused, true);
 });
-test("poll and EventSub deduplicate and lost completion is reconciled", async (t) => {
+test("played purchases stay refundable and a lost refund response is reconciled", async (t) => {
   const f = fixture(t);
   await f.twitch.publish(f.r.id);
   f.redemptions.push({ id: "1", status: "UNFULFILLED", user_name: "viewer" });
@@ -208,11 +243,15 @@ test("poll and EventSub deduplicate and lost completion is reconciled", async (t
   const j = f.store.jobs()[0];
   f.engine.start(j, "c");
   f.engine.finish(j.id, true);
+  await f.twitch.tick();
+  assert.equal(f.store.job(j.id).state, "done");
+  assert.equal(f.redemptions[0].status, "UNFULFILLED");
+  f.engine.cancel(j.id);
   f.losePatch();
   await f.twitch.tick();
   assert.equal(f.store.job(j.id).state, "settling");
   await f.twitch.tick();
-  assert.equal(f.store.job(j.id).state, "done");
+  assert.equal(f.store.job(j.id).state, "refunded");
   assert.equal(
     f.requests.filter(
       (x) => x.method === "PATCH" && x.url.pathname.endsWith("/redemptions"),

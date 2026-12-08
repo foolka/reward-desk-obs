@@ -90,6 +90,7 @@ function accept(value) {
   renderUpdates();
   renderObsRecovery();
   renderChatStatus();
+  renderSteam();
   channelAccountChanged();
   if (selected && !dirty && !saving) {
     const latest = state.rewards.find((r) => r.id === selected);
@@ -171,9 +172,10 @@ function limit(key, label, max, value = draft) {
 }
 function settingsMarkup(value) {
   return `<div class="form-grid"><label>${esc(tr("Название"))}<input data-field="title" maxlength="45" value="${esc(value.title)}"></label>${num("cost", "Баллы", 1, 1000000000, 1, value)}<label>${esc(tr("Цвет"))}<input data-field="background" type="color" value="${esc(value.background)}"></label><label class="wide">${esc(tr("Описание"))}<textarea data-field="prompt" maxlength="200">${esc(value.prompt)}</textarea></label></div>
-  <div class="switches">${check("enabled", "Доступна в Twitch", value)}${check("paused", "На паузе", value)}${check("input", "Сообщение зрителя", value)}</div>
+  <div class="switches">${check("enabled", "Показывать в Twitch", value)}${check("paused", "На паузе", value)}${check("input", "Сообщение зрителя", value)}</div>
+  <div class="field-note" data-reward-availability="${esc(value.id)}"></div>
   <div class="limits">${limit("streamLimit", "Лимит за эфир", 1000000000, value)}${limit("userLimit", "На одного зрителя", 1000000000, value)}${limit("cooldown", "Перезарядка, сек.", 604800, value)}</div>
-  <div class="switches">${check("skipQueue", "Сразу завершать покупку в Twitch", value)}</div><div data-skip-warning class="notice" ${value.skipQueue ? "" : "hidden"}>${esc(tr("При мгновенном завершении Twitch не позволяет вернуть баллы. Покупки во время отключения приложения могут быть пропущены."))}</div>`;
+  <div class="field-note">${esc(tr("После проигрывания баллы можно вернуть в истории. Старые покупки, уже выполненные на Twitch, вернуть нельзя."))}</div>`;
 }
 function bindSettings(root, getValue, changed) {
   root.querySelectorAll("[data-field]").forEach((el) =>
@@ -192,8 +194,6 @@ function bindSettings(root, getValue, changed) {
           : el.type === "number"
             ? Number(el.value)
             : el.value;
-      if (el.dataset.field === "skipQueue")
-        scope.querySelector("[data-skip-warning]").hidden = !el.checked;
       changed();
     }),
   );
@@ -795,6 +795,10 @@ function renderStatus() {
   $("#pause").classList.toggle("active", state.paused);
   $("#pause").title = state.paused ? tr("Продолжить очередь") : tr("Пауза очереди");
   $("#pause").innerHTML = icon(state.paused ? "play" : "pause");
+  $$("[data-reward-availability]").forEach(el => {
+    const value = state.rewardAvailability?.[el.dataset.rewardAvailability];
+    el.textContent = value ? tr("Сейчас на Twitch") + ": " + tr(!value.enabled ? "Скрыта" : value.paused ? "На паузе" : value.inStock === false ? "Лимит награды / недоступна" : value.cooldownUntil && Date.parse(value.cooldownUntil) > Date.now() ? "Перезарядка" : "Доступна") : "";
+  });
   const pending = state.jobs.filter((j) =>
     ["queued", "playing", "attention", "settling"].includes(j.state),
   ).length;
@@ -818,14 +822,14 @@ function renderJobs() {
   $("#jobs").innerHTML = state.jobs
     .map(
       (j) =>
-        `<tr><td>${esc(new Date(j.createdAt).toLocaleString(RewardI18n.locale))}</td><td>${esc(j.user)}<small>${esc(j.rewardTitle)}</small>${j.source === "chat" ? `<small>${esc(tr("Чат · {command}", { command: j.command }))}</small>` : ""}</td><td>${esc(j.item?.name || "")}</td><td><span class="status ${j.state}">${esc(states[j.state] ? tr(states[j.state]) : j.state)}</span>${j.detail ? `<small>${esc(j.detail)}</small>` : ""}</td><td><div class="button-row">${j.state === "attention" ? `<button data-retry="${esc(j.id)}" title="${esc(tr("Повторить тот же файл"))}">${icon("rotate-ccw")}</button>` : ""}${["attention", "queued"].includes(j.state) ? `<button data-cancel="${esc(j.id)}" title="${esc(j.refundable ? tr("Отменить и вернуть баллы") : tr("Отменить"))}">${icon("x")}</button>` : ""}</div></td></tr>`,
+        `<tr><td>${esc(new Date(j.createdAt).toLocaleString(RewardI18n.locale))}</td><td>${esc(j.user)}<small>${esc(j.rewardTitle)}</small>${j.source === "chat" ? `<small>${esc(tr("Чат · {command}", { command: j.command }))}</small>` : ""}</td><td>${esc(j.item?.name || "")}</td><td><span class="status ${j.state}">${esc(states[j.state] ? tr(states[j.state]) : j.state)}</span>${j.detail ? `<small>${esc(j.detail)}</small>` : ""}</td><td><div class="button-row">${j.state === "attention" ? `<button data-retry="${esc(j.id)}" title="${esc(tr("Повторить тот же файл"))}">${icon("rotate-ccw")}</button>` : ""}${["attention", "queued"].includes(j.state) || (j.refundable && ["done", "playing"].includes(j.state)) ? `<button data-cancel="${esc(j.id)}" title="${esc(j.refundable ? tr("Отменить и вернуть баллы") : tr("Отменить"))}">${icon(j.refundable ? "undo-2" : "x")}${j.refundable ? esc(tr("Вернуть баллы")) : ""}</button>` : ""}</div></td></tr>`,
     )
     .join("");
   $$("[data-retry]").forEach((el) =>
     act(el, () => command("retry", el.dataset.retry)),
   );
   $$("[data-cancel]").forEach((el) =>
-    act(el, () => command("cancel", el.dataset.cancel)),
+    act(el, async () => { if (await confirmAction(tr("Отменить эту покупку и вернуть доступные баллы зрителю?"))) await command("cancel", el.dataset.cancel); }),
   );
   icons();
 }
@@ -869,7 +873,7 @@ $$("[data-tab]").forEach((el) =>
     flushLocalDraft();
     channelDirty = false;
     $$("[data-tab]").forEach((b) => b.classList.toggle("active", b === el));
-    for (const name of ["rewards", "channel", "queue", "settings"])
+    for (const name of ["rewards", "channel", "queue", "steam", "settings"])
       $("#tab-" + name).hidden = name !== el.dataset.tab;
     $("main").scrollTop = 0;
     updatePlacement();

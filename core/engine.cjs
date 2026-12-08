@@ -127,8 +127,8 @@ class Engine {
   finish(id, ok, detail = "") {
     const j = this.store.job(id);
     if (!j || j.state !== "playing") return;
-    j.state = j.refundable ? "settling" : ok ? "done" : "failed";
-    j.desired = ok ? "FULFILLED" : "CANCELED";
+    j.state = ok ? "done" : j.refundable ? "settling" : "failed";
+    j.desired = ok ? "" : "CANCELED";
     j.detail = detail;
     j.finishedAt = Date.now();
     this.store.putJob(j);
@@ -149,7 +149,7 @@ class Engine {
   }
   cancel(id) {
     const j = this.store.job(id);
-    if (!j || !["queued", "attention"].includes(j.state))
+    if (!j || !(["queued", "attention"].includes(j.state) || (j.refundable && ["done", "playing"].includes(j.state))))
       throw Error("Эту запись нельзя отменить");
     this.store.transaction(() => {
       this.store.putJob({
@@ -171,8 +171,8 @@ class Engine {
   }
   external(account, id, status) {
     const j = this.store.job(`${account}:${id}`);
-    if (!j || TERMINAL.includes(j.state) || status === "unfulfilled") return;
-    if (j.state === "settling" && j.desired.toLowerCase() === status)
+    if (!j || (!j.refundable && TERMINAL.includes(j.state)) || status === "unfulfilled") return;
+    if ((j.state === "settling" && j.desired.toLowerCase() === status) || j.state === "done")
       j.state = status === "fulfilled" ? "done" : "refunded";
     else {
       j.state = "external";

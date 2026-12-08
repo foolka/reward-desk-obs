@@ -18,7 +18,7 @@ extern "C" __declspec(dllexport) void obs_module_set_pointer(obs_module *pointer
 extern "C" __declspec(dllexport) uint32_t obs_module_ver(void) { return 32u << 24; }
 extern "C" __declspec(dllexport) const char *obs_module_name(void) { return "Reward Desk OBS"; }
 extern "C" __declspec(dllexport) const char *obs_module_author(void) { return "FermionaPlay"; }
-extern "C" __declspec(dllexport) const char *obs_module_description(void) { return "Local reward controls and browser editor with an independent Reward Desk OBS profile."; }
+extern "C" __declspec(dllexport) const char *obs_module_description(void) { return "Local reward controls and editor sharing data with Reward Desk."; }
 extern "C" __declspec(dllexport) bool obs_module_load(void) {
     return api<bool(*)(const char*, const char*, void*)>("obs_frontend_add_dock_by_id") != nullptr;
 }

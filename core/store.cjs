@@ -18,6 +18,7 @@ class Store {
       CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY, reward_id TEXT NOT NULL, state TEXT NOT NULL, body TEXT NOT NULL, created INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS log(id INTEGER PRIMARY KEY, stamp INTEGER NOT NULL, message TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS reward_versions(id INTEGER PRIMARY KEY, reward_id TEXT NOT NULL, stamp INTEGER NOT NULL, reason TEXT NOT NULL, body TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS steam_requests(id TEXT PRIMARY KEY, body TEXT NOT NULL, created INTEGER NOT NULL);
       PRAGMA user_version=1;`);
     if (!this.meta("overlayToken"))
       this.setMeta("overlayToken", randomBytes(32).toString("hex"));

@@ -10,10 +10,13 @@
     <title>Reward Desk</title>
     <script src="i18n.js"></script>
     <link rel="stylesheet" href="style.css" />
+	<link rel="stylesheet" href="steam.css" />
     <link rel="stylesheet" href="../overlay/caption.css" />
 	<link rel="stylesheet" href="../overlay/playback.css" />
 	<link rel="stylesheet" href="fullscreen.css" />
-  </head>
+  <link rel="stylesheet" href="taskbar.css">
+<script src="taskbar.js" defer data-taskbar-target="#tab-settings"></script>
+</head>
   <body>
     <div class="window-titlebar">
       <span class="window-title"
@@ -83,7 +86,10 @@
       ><button data-tab="queue">
         <i data-lucide="list-video"></i><span data-i18n="Очередь">Очередь</span>
         <span id="queue-count">0</span></button
-      ><button data-tab="settings">
+      ><button data-tab="steam">
+		<i data-lucide="notebook-pen"></i><span data-i18n="Росписи Steam">Росписи Steam</span>
+		<span id="steam-count">0</span>
+	  </button><button data-tab="settings">
         <i data-lucide="settings-2"></i><span data-i18n="Подключение">Подключение</span>
       </button>
       <div class="nav-spacer"></div>
@@ -154,6 +160,35 @@
           </div>
         </div>
       </section>
+	  <section id="tab-steam" class="b-steam" hidden>
+		<div class="b-steam__heading">
+			<div>
+				<h2 class="b-steam__title" data-i18n="Росписи Steam">Росписи Steam</h2>
+				<div id="steam-reward-status" class="b-steam__muted"></div>
+			</div>
+			<div class="b-steam__actions">
+				<button id="steam-demo" title="Тестовый запрос" data-i18n-title="Тестовый запрос"><i data-lucide="flask-conical"></i></button>
+				<button id="steam-clear-demo" title="Удалить тестовые запросы" data-i18n-title="Удалить тестовые запросы" hidden><i data-lucide="eraser"></i></button>
+				<button id="steam-refresh" title="Обновить очередь" data-i18n-title="Обновить очередь"><i data-lucide="refresh-cw"></i></button>
+				<button id="steam-settings"><i data-lucide="settings-2"></i><span data-i18n="Награда">Награда</span></button>
+			</div>
+		</div>
+		<div id="steam-error" class="notice" role="status" hidden></div>
+		<div class="b-steam__toolbar">
+			<div class="b-steam__tabs" role="tablist" aria-label="Запросы Steam">
+				<button data-steam-view="pending" role="tab" aria-selected="true" data-i18n="Ожидают">Ожидают</button>
+				<button data-steam-view="history" role="tab" aria-selected="false" data-i18n="История">История</button>
+			</div>
+			<input id="steam-search" class="b-steam__search" type="search" placeholder="Ник или профиль Steam" data-i18n-placeholder="Ник или профиль Steam" aria-label="Поиск запросов Steam">
+		</div>
+		<ul id="steam-list" class="b-steam__list"></ul>
+		<div id="steam-empty" class="empty" data-i18n="Запросов пока нет">Запросов пока нет</div>
+		<div class="b-steam__paging">
+			<button id="steam-prev" title="Предыдущая страница" data-i18n-title="Предыдущая страница"><i data-lucide="chevron-left"></i></button>
+			<span id="steam-page" role="status"></span>
+			<button id="steam-next" title="Следующая страница" data-i18n-title="Следующая страница"><i data-lucide="chevron-right"></i></button>
+		</div>
+	  </section>
       <section id="tab-channel" hidden>
         <div class="section-head">
           <div>
@@ -621,7 +656,9 @@
 	<script src="locales-fullscreen.js"></script>
     <script src="help.js"></script>
 	<script src="fullscreen.js"></script>
+	<script src="locales-steam.js"></script>
     <script src="app.js"></script>
+	<script src="steam.js"></script>
     <script src="channel.js"></script>
     <script src="groups.js"></script>
     <script src="obs.js"></script>

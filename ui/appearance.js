@@ -48,6 +48,7 @@
       renderEditor();
       renderStatus();
       renderJobs();
+      renderSteam();
       renderSettings(true);
       renderChatStatus();
       renderUpdates(false);

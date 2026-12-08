@@ -1,0 +1,172 @@
+.b-steam {
+	padding: 24px;
+	max-width: 1440px;
+	margin: 0 auto;
+	width: 100%;
+	@media screen and (max-width: 600px) {
+		padding: 16px;
+	}
+}
+.b-steam__heading {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	flex-wrap: wrap;
+	margin-bottom: 20px;
+}
+.b-steam__title {
+	font-size: 20px;
+	line-height: 1.35;
+	margin: 0 0 6px;
+}
+.b-steam__muted {
+	font-size: 12px;
+	line-height: 1.5;
+	color: var(--color-text-muted);
+	overflow-wrap: anywhere;
+}
+.b-steam__toolbar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	flex-wrap: wrap;
+	margin: 20px 0 12px;
+}
+.b-steam__tabs {
+	display: flex;
+	gap: 4px;
+}
+.b-steam__tabs [aria-selected="true"] {
+	background: var(--color-accent-subtle);
+	border-color: var(--color-accent);
+	color: var(--color-accent-text);
+}
+.b-steam__search {
+	width: 320px;
+	max-width: 100%;
+}
+.b-steam__list {
+	list-style: none;
+	padding: 0;
+	margin: 0;
+}
+.b-steam__item {
+	display: grid;
+	grid-template-columns: minmax(120px, 0.6fr) minmax(160px, 1fr) auto;
+	align-items: center;
+	gap: 20px;
+	padding: 18px 0;
+	border-bottom: 1px solid var(--color-border-subtle);
+	@media screen and (max-width: 1050px) {
+		grid-template-columns: minmax(110px, 0.6fr) minmax(160px, 1fr);
+	}
+	@media screen and (max-width: 600px) {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 12px;
+	}
+}
+.b-steam__identity {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	min-width: 0;
+}
+.b-steam__user {
+	overflow-wrap: anywhere;
+	font-size: 15px;
+}
+.b-steam__profile {
+	min-width: 0;
+}
+.b-steam__url {
+	font-size: 13px;
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+}
+.b-steam__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+.b-steam__item > .b-steam__actions {
+	@media screen and (max-width: 1050px) {
+		grid-column: 1 / -1;
+	}
+}
+.b-steam__tag {
+	align-self: flex-start;
+	font-size: 11px;
+	padding: 2px 5px;
+	background: var(--color-warning-bg);
+	color: var(--color-warning-text);
+	border-radius: 3px;
+}
+.b-steam__paging {
+	display: flex;
+	justify-content: flex-end;
+	align-items: center;
+	gap: 12px;
+	margin-top: 20px;
+}
+.b-steam__dialog {
+	width: 620px;
+	max-width: calc(100vw - 32px);
+	max-height: calc(100vh - 60px);
+	overflow: auto;
+	padding: 24px;
+	border-radius: 8px;
+	@media screen and (max-width: 600px) {
+		padding: 16px;
+	}
+}
+.b-steam__fields {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 16px;
+	border: 0;
+	padding: 0;
+	margin: 0;
+	min-width: 0;
+	@media screen and (max-width: 600px) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+.b-steam__field {
+	display: flex;
+	flex-direction: column;
+	gap: 7px;
+	min-width: 0;
+	font-size: 13px;
+}
+.b-steam__field--wide {
+	grid-column: 1 / -1;
+}
+.b-steam__switches {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 12px;
+}
+.b-steam__footer {
+	display: flex;
+	gap: 10px;
+	flex-wrap: wrap;
+	margin-top: 20px;
+	padding-top: 16px;
+	border-top: 1px solid var(--color-border-subtle);
+}
+.b-steam__warning {
+	color: var(--color-danger);
+	font-size: 13px;
+	overflow-wrap: anywhere;
+	margin-top: 8px;
+}
+.b-steam__actions > :active,
+.b-steam__footer > :active,
+.b-steam__tabs > :active {
+	outline: 2px solid var(--color-focus);
+	outline-offset: 2px;
+}

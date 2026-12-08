@@ -52,6 +52,19 @@ test("only one browser editor can write, and the desktop cannot overwrite it", a
   assert.doesNotThrow(() => f.control.assertDesktop());
   assert.equal((await f.request("/api/draft", draft)).status, 409);
 });
+
+test("Steam actions require the active editor capability, not the OBS dock token", async (t) => {
+  const f = await fixture(t);
+  const headers = { Authorization: "Bearer " + f.control.dockKey };
+  const commands = ["steam-save", "steam-publish", "steam-complete", "steam-refund", "steam-url", "steam-open", "steam-demo", "steam-clear-demo", "steam-refresh", "steam-draft"];
+  for (const command of commands) {
+    assert.equal((await f.request("/dock/command", { command }, { headers })).status, 403);
+    assert.equal((await f.request("/api/command", { command })).status, 409);
+  }
+  await f.request("/api/claim", {});
+  for (const command of commands)
+    assert.deepEqual(await (await f.request("/api/command", { command })).json(), { command });
+});
 test("expired editor must reopen; a stale tab cannot overwrite another session", async (t) => {
   const f = await fixture(t);
   await f.request("/api/claim", {}); f.advance();

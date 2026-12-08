@@ -104,9 +104,9 @@ async function open() {
       env: { ...process.env, Path: path.join(qt, "bin") + ";" + process.env.Path,
         QT_PLUGIN_PATH: path.join(qt, "plugins"), REWARD_DESK_OBS_PATH_OUTPUT: profilePathFile } });
     assert.equal(pathCheck.status, 0, String(pathCheck.stderr));
-    const roaming = await app.evaluate(({ app }) => app.getPath("appData"));
+    const local = process.env.LOCALAPPDATA;
     assert.equal(path.resolve(fs.readFileSync(profilePathFile, "utf8")).toLowerCase(),
-      path.join(roaming, "RewardDeskOBS").toLowerCase(), "native dock and runtime resolve the same roaming profile");
+      path.join(local, "FermionaPlay", "RewardDesk").toLowerCase(), "native dock and runtime resolve the same common profile");
     const result = spawnSync(preview, [], { windowsHide: true, timeout: 15000,
       env: { ...process.env, Path: path.join(qt, "bin") + ";" + process.env.Path,
         QT_PLUGIN_PATH: path.join(qt, "plugins"), REWARD_DESK_OBS_TEST_PROFILE: profile,

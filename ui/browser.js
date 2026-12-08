@@ -1,15 +1,16 @@
 (() => {
   document.documentElement.classList.add("browser-editor");
+  if (window.sharedDesktop) document.documentElement.classList.add("shared-desktop");
   addEventListener("DOMContentLoaded", () => {
-    document.title = "Reward Desk OBS";
-    document.querySelector(".brand h1").textContent = "Reward Desk OBS";
+    document.title = window.sharedDesktop ? "Reward Desk" : "Reward Desk OBS";
+    document.querySelector(".brand h1").textContent = document.title;
   }, { once: true });
   const key = location.hash.slice(1) || sessionStorage.getItem("editor-key") || "";
   sessionStorage.setItem("editor-key", key);
   history.replaceState(null, "", location.pathname);
   const editor = crypto.randomUUID();
   const headers = { Authorization: `Bearer ${key}`, "X-Reward-Editor": editor };
-  let state, lastDraft, leaving = false, blocked = false, listener;
+  let state, lastDraft, leaving = false, released = false, blocked = false, listener;
   function sync(route, value) {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", route, false);
@@ -31,7 +32,7 @@
         document.body.append(panel);
       }
       panel.textContent = message;
-      for (const el of document.body.children) if (el !== panel && el.tagName !== "SCRIPT") el.inert = true;
+      for (const el of document.body.children) if (el !== panel && el.tagName !== "SCRIPT" && !el.classList.contains("window-titlebar")) el.inert = true;
     };
     if (document.body) render(); else addEventListener("DOMContentLoaded", render, { once: true });
   }
@@ -59,6 +60,8 @@
   catch (e) { failure(e.message + " Откройте редактор кнопкой в панели Reward Desk в OBS."); }
   window.desk = {
     browser: true,
+    taskbarStatus: window.sharedDesktop?.taskbarStatus,
+    taskbarPin: window.sharedDesktop?.taskbarPin,
     uiPreferences: state?.preferences || {},
     filePath: (file) => file,
     stashDraft(value) {
@@ -74,7 +77,7 @@
       if (command === "copy-code") return navigator.clipboard.writeText(state.auth.pending?.code || "");
       if (command === "preview") return window.open(state.overlay.url, "_blank", "noopener");
       if (command === "recover-profile") window.flushLocalDraft();
-      if (["minimize", "maximize", "quit", "tray"].includes(command)) return;
+      if (["minimize", "maximize", "quit", "tray"].includes(command)) return window.sharedDesktop?.command(command);
       if (command === "import") {
         const files = arg.paths || await chooseFiles(arg.purpose);
         if (files.length > 200) throw Error("Не больше 200 файлов");
@@ -99,9 +102,14 @@
       return result;
     },
   };
+  window.leaveSharedEditor = async () => {
+    if (!blocked) await request("/api/leave", { token: key, editor, draft: lastDraft });
+    released = true;
+    leaving = true;
+  };
   addEventListener("beforeunload", () => { leaving = true; }, { capture: true });
   addEventListener("pagehide", () => {
-    if (blocked) return;
+    if (blocked || released) return;
     navigator.sendBeacon("/api/leave", new Blob([JSON.stringify({ token: key, editor, draft: lastDraft })], { type: "application/json" }));
   });
   setInterval(async () => {

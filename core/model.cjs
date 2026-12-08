@@ -283,7 +283,7 @@ function twitchFields(r, create = false) {
     ...(r.userLimit > 0 ? { max_per_user_per_stream: r.userLimit } : {}),
     is_global_cooldown_enabled: r.cooldown > 0,
     ...(r.cooldown > 0 ? { global_cooldown_seconds: r.cooldown } : {}),
-    should_redemptions_skip_request_queue: r.skipQueue,
+    should_redemptions_skip_request_queue: false,
   };
   if (!create) fields.is_paused = r.paused;
   return fields;

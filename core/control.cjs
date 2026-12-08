@@ -13,6 +13,8 @@ const EDITOR_COMMANDS = new Set([
   "remove", "test", "pause", "stop", "retry", "cancel", "port", "login",
   "cancel-login", "logout", "reconnect",
   "recover-profile", "folder",
+  "steam-save", "steam-publish", "steam-complete", "steam-refund", "steam-url",
+  "steam-open", "steam-demo", "steam-clear-demo", "steam-refresh", "steam-draft",
 ]);
 const DOCK_COMMANDS = new Set(["pause", "stop", "check-updates", "reconnect"]);
 const token = () => randomBytes(32).toString("hex");
@@ -82,7 +84,7 @@ class Control {
   status() {
     const s = this.snapshot();
     const playing = s.jobs.find((j) => j.state === "playing");
-    return { protocol: 1, version: s.version, preferences: s.preferences, paused: s.paused,
+    return { protocol: 1, version: s.version, productName: s.productName, preferences: s.preferences, paused: s.paused,
       twitch: s.twitch, account: s.auth.user?.login || "", connected: s.auth.status === "ready",
       overlay: s.overlay, queued: s.jobs.filter((j) => j.state === "queued").length,
       attention: s.jobs.filter((j) => j.state === "attention").length,
@@ -104,8 +106,8 @@ class Control {
       if (req.method === "GET" && url.pathname === "/dock/state") return this.reply(res, 200, this.status());
       if (req.method === "POST" && url.pathname === "/dock/command") {
         const { command, arg } = await json(req);
-        if (command === "open-editor") {
-          await this.openEditor(this.editorUrl());
+        if (command === "open-editor" || command === "attach-editor") {
+          await this.openEditor(this.editorUrl(), { external: command === "open-editor" });
           return this.reply(res, 200, { ok: true, url: this.editorUrl() });
         }
         if (!DOCK_COMMANDS.has(command)) throw error("Command not permitted", 403);

@@ -108,8 +108,9 @@ test("no fulfillment until browser ended; errors refund", (t) => {
   engine.start(j, "c");
   assert.equal(store.job(j.id).state, "playing");
   engine.finish(j.id, true);
-  assert.equal(store.job(j.id).state, "settling");
-  assert.equal(store.job(j.id).desired, "FULFILLED");
+  assert.equal(store.job(j.id).state, "done");
+  assert.equal(store.job(j.id).desired, "");
+  assert.equal(store.job(j.id).refundable, true);
   engine.external("1", "1", "fulfilled");
   assert.equal(store.job(j.id).state, "done");
   const k = engine.enqueue(r, { account: "1", id: "2", status: "unfulfilled" });

@@ -1,6 +1,6 @@
 # Reward Desk OBS
 
-Public Windows x64 release for OBS Studio 32+. The OBS plugin and standalone app are alternative products, not two launchers for one database.
+Windows x64 plugin for OBS Studio 32+. Version 0.15.1 shares one data profile and one active backend with the standalone app.
 
 ![Native OBS dock](screenshots/obs-dock.png)
 
@@ -12,24 +12,27 @@ Enable **Control audio via OBS** in the Browser source properties. Then open Aud
 
 Without monitoring, the source can play to viewers while remaining silent in your headphones; this is not a playback failure. **Monitor Only (mute output)** disables direct output to the stream/recording, so it is not the setting for both you and viewers. Check the source's mixer level, volume and selected output tracks using Test in the editor. If you hear doubled audio, check whether Desktop Audio is capturing the monitored sound again. This applies to sound rewards and video audio alike.
 
-## Isolation
+## Shared Data
 
 | | App | OBS plugin |
 | --- | --- | --- |
-| Profile | `%APPDATA%/RewardDesk` | `%APPDATA%/RewardDeskOBS` |
+| Data profile | `%LOCALAPPDATA%/FermionaPlay/RewardDesk` | same shared folder |
+| Window cache | `%APPDATA%/RewardDesk` | `%APPDATA%/RewardDeskOBS` |
 | Runtime | RewardDesk.exe | bundled RewardDeskOBS.exe |
 | AppUserModelID | com.fermionaplay.rewarddesk | com.fermionaplay.rewarddeskobs |
-| Source port | 18874 | 18875 |
+| Source port | selected legacy profile's port, otherwise 18874 | same port and token |
 | Repository | foolka/reward-desk | foolka/reward-desk-obs |
 | Release tag | vX.Y.Z | vX.Y.Z |
 
-The runtime product identity is fixed in this repository. Neither command-line arguments nor legacy marker files can switch it to the desktop app. Both projects contain their own source, dependencies, build, tests and release pipeline; there are no shared local modules, submodules or sibling project paths. The native dock resolves Windows Roaming AppData explicitly, matching Electron. A native/runtime regression test checks this agreement. No live profile is copied, discovered, merged or overwritten. Credentials use Windows DPAPI. One instance per profile owns SQLite. Do not run both products for the same rewards/account at once.
+The runtime product identity is fixed in this repository. Both projects build independently. The native dock resolves Windows Local AppData explicitly, matching the common Electron data path. Legacy databases are inspected without opening Store (which recovers interrupted jobs). If only one legacy profile contains data, it is selected automatically; two populated profiles require an explicit choice. A SQLite backup includes WAL, media and private files are verified, and the completed directory is published atomically. Originals remain untouched. Missing, renamed, redirected or corrupt databases fail closed. The shared manifest forbids silently returning to an old database. Credentials retain Windows DPAPI protection.
 
-The native Qt dock launches its own bundled runtime without a visible Electron window. It uses loopback HTTP with a per-process random capability from the plugin profile. Source capability is separate and remains stable across restarts. Dock permissions only cover status, pause, stop, reconnect, opening the editor and checking updates. The browser editor receives a different capability in the URL fragment, removes it from the address bar and has a single-writer lease. Arbitrary file paths, native lifecycle commands and recovery paths are not accepted by the HTTP API. Uploads are streamed with a 512 MiB limit into a unique temporary directory and imported through the existing media validator.
+A transactional PID/identity lease is acquired before Store, Twitch and playback start. A live owner is never replaced by a timeout. The second app opens the existing editor in its own native window; the OBS dock uses the common descriptor. Only the backend owner can process redemptions and refunds. Desktop and browser editing retain the existing exclusive editor lease. Both installed products must be updated; old binaries do not understand the common profile.
 
-The runtime exits gracefully when its originating OBS process exits. An interrupted started job remains in attention state on next start; it is never replayed silently. Closing the editor tab does not stop playback. Existing source heartbeat/reconnect and optional source-only OBS recovery remain in place.
+The native Qt dock connects to the common backend or launches its bundled runtime without a visible Electron window. Loopback HTTP uses a per-process random capability from the shared profile. Source capability is separate and remains stable across restarts. Dock permissions cover status, pause, stop, reconnect, opening/attaching the editor and checking the active backend's updates. The browser editor receives a separate fragment capability and a single-writer lease. Arbitrary file paths, native lifecycle commands and recovery paths are not accepted by the HTTP API. The desktop proxy's preload allows only window controls and taskbar pinning, restricted to its top-level local editor. Uploads retain the 512 MiB streaming limit.
 
-Profile recovery uses a native Windows folder picker and confirmation; HTTP requests cannot supply a recovery path. Opening the data folder only opens the fixed plugin profile. Recovery accepts missing unpublished local rewards, not a transfer of existing Twitch rewards or credentials. Public updates do not require GitHub credentials. Install plugin updates using its separate installer after closing OBS; never use the app installer for the plugin.
+When the originating OBS exits, the runtime stays alive while a connected editor is active, then exits gracefully. Interrupted jobs require attention on next start; they are never replayed silently. Closing the editor alone does not stop playback while OBS is running. Source heartbeat/reconnect and optional source-only OBS recovery remain in place.
+
+Profile recovery uses a native Windows folder picker and confirmation; HTTP requests cannot supply a recovery path. The data-folder button opens the common profile. Recovery adds missing unpublished local rewards; initial shared migration instead copies the entire selected profile, including credentials and history. Public update channels remain separate. Close both products for backup/update; install the plugin with its own installer. The standalone automatic installer refuses to proceed while OBS or another editor is active.
 
 ## Build
 
@@ -43,7 +46,7 @@ npm run build
 npm run installer
 ```
 
-Run `npm test` and `npm run test:obs`. UI tests create isolated profiles and never contact Twitch. With QT_SDK set they also render the real native dock in a separate preview process. The installer only supports normal OBS 32+ installations, uses ProgramData's plugin directory and refuses to install while OBS or RewardDeskOBS.exe is running. The standalone app can stay open.
+Run `npm test` and `npm run test:obs`. UI tests use isolated profiles without Twitch. With QT_SDK set they also render the real native dock and check its common data path. Cross-product checks additionally cover both startup orders, one backend, shared drafts and Steam requests, stable source identity and the desktop proxy window. Close both products before updating.
 
 ## Upgrade From The Combined Repository
 

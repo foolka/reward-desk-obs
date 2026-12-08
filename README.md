@@ -67,9 +67,9 @@
 
 Этот репозиторий содержит только продукт Reward Desk OBS: собственные исходники, зависимости, тесты, C++-панель, модуль обработки, установщик и канал обновлений. Он собирается без соседнего `reward-desk`, общих папок исходников и Git submodules. Локальное размещение проектов рядом не создаёт зависимости между ними.
 
-Профиль плагина: `%APPDATA%\RewardDeskOBS`. Приложение использует другой профиль `%APPDATA%\RewardDesk`. Вход Twitch, база, медиа, очередь, черновики и ключ источника независимы, автоматического копирования или синхронизации нет. Пользователь выбирает **либо приложение, либо плагин**. Не запускайте оба для одних и тех же наград одновременно.
+С версии 0.15.1 программа и плагин используют общие данные в `%LOCALAPPDATA%\FermionaPlay\RewardDesk`: награды, медиа, очередь, историю, росписи Steam и вход Twitch. Обновите оба продукта. Если заполнены обе старые базы, при первом запуске выберите актуальную; обе исходные папки останутся на месте. Порт и ссылка OBS сохраняются от выбранной базы. При одновременном запуске действует один обработчик, второе окно подключается к нему; одновременно редактирует только одно окно.
 
-Регистрация Twitch сохранена для совместимости с уже созданными наградами; отдельные токены хранятся только в соответствующем профиле. Сам по себе публичный Client ID не предоставляет доступ к каналу.
+Регистрация Twitch сохранена для совместимости с уже созданными наградами; зашифрованный вход хранится в общем профиле. Сам по себе публичный Client ID не предоставляет доступ к каналу.
 
 ## Обновление С Прежней Версии
 
@@ -81,7 +81,7 @@
 
 - `rewards.sqlite` и WAL содержат настройки, очередь, историю и ключ источника; `media/` содержит импортированные копии файлов.
 - Локальная награда и черновик сохраняются без публикации на Twitch. Неопубликованные награды находятся в «Наградах», не в «Наградах канала».
-- Для полной резервной копии закройте OBS и скопируйте весь `%APPDATA%\RewardDeskOBS`. Копии SQLite при старте не содержат медиа.
+- Для полной резервной копии закройте OBS и Reward Desk, затем скопируйте весь `%LOCALAPPDATA%\FermionaPlay\RewardDesk`. Копии SQLite при старте не содержат медиа. Старые папки `%APPDATA%\RewardDesk` и `%APPDATA%\RewardDeskOBS` сохраняются при переходе, но больше не являются рабочей базой.
 - Обновление и удаление плагина сохраняют профиль. На другом ПК понадобится повторный вход Twitch.
 - Защита профиля останавливает запуск при перенаправлении, пропаже или подмене базы, не создавая пустую вместо существующей.
 - Одновременно редактирует одна вкладка; устаревшая вкладка не может перезаписать свежие изменения.
@@ -116,6 +116,6 @@ npm run test:obs
 
 ## English
 
-Independent OBS Studio 32+ plugin for Twitch sound/video rewards. Includes its own native dock, runtime, browser editor, source, installer and updater. No standalone Reward Desk installation or sibling source checkout is needed. Choose the app OR plugin. Upgrade over the existing plugin without deleting `%APPDATA%\RewardDeskOBS`; all data, media and source keys remain in place. Future releases come from `foolka/reward-desk-obs` only. Windows x64, EN/UK/RU, light/dark themes. Unsigned installer: verify its SHA-256.
+OBS Studio 32+ plugin for Twitch sound/video rewards, built independently from the desktop app. Starting with 0.15.1 both products share `%LOCALAPPDATA%\FermionaPlay\RewardDesk`. Update both products; choose the authoritative old profile if both contain data. Originals are retained. Only one backend plays or refunds rewards; another window connects to it. Plugin releases remain in `foolka/reward-desk-obs`. Windows x64, EN/UK/RU, light/dark themes. Unsigned installer: verify its SHA-256.
 
 **To hear rewards yourself:** enable Control audio via OBS in the Browser source, then open Audio Mixer → Advanced Audio Properties and set that source to **Monitor and Output**. Select your headphones under Settings → Audio → Advanced → Monitoring Device. Without monitoring, viewers may hear the reward while you hear nothing. Monitor Only (mute output) disables the source's direct stream/recording output. Test both audio rewards and video sound after setup.

@@ -31,9 +31,9 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 [Files]
 Source: "{#PackageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 [Messages]
-ru.FinishedLabel=Reward Desk OBS установлен.%nОткройте OBS: Док-панели > Reward Desk.%nРедактор открывается кнопкой в панели. Отдельное приложение не требуется.%nПрофиль плагина: %%APPDATA%%\RewardDeskOBS. Данные отдельного приложения не изменены.
-en.FinishedLabel=Reward Desk OBS is installed.%nOpen OBS: Docks > Reward Desk.%nOpen the browser editor from the dock. The standalone app is not required.%nThe plugin has its own profile. Standalone app data is unchanged.
-uk.FinishedLabel=Reward Desk OBS установлено.%nВідкрийте OBS: Док-панелі > Reward Desk.%nРедактор відкривається кнопкою в панелі. Окремий застосунок не потрібний.%nПлагін має власний профіль. Дані окремого застосунку не змінено.
+ru.FinishedLabel=Reward Desk OBS установлен.%nОткройте OBS: Док-панели > Reward Desk.%nНаграды, медиа и история общие с Reward Desk 0.15.1 и новее.%nЕсли заполнены обе старые базы, при первом запуске выберите актуальную. Старые папки сохраняются.%nОбщий профиль: %%LOCALAPPDATA%%\FermionaPlay\RewardDesk.
+en.FinishedLabel=Reward Desk OBS is installed.%nOpen OBS: Docks > Reward Desk.%nRewards, media and history are shared with Reward Desk 0.15.1 or newer.%nIf both old profiles contain data, choose the current one on first launch. Originals are retained.%nShared data: %%LOCALAPPDATA%%\FermionaPlay\RewardDesk.
+uk.FinishedLabel=Reward Desk OBS установлено.%nВідкрийте OBS: Док-панелі > Reward Desk.%nНагороди, медіа та історія спільні з Reward Desk 0.15.1 та новішими.%nЯкщо обидві старі бази заповнені, виберіть актуальну під час першого запуску. Старі папки зберігаються.%nСпільний профіль: %%LOCALAPPDATA%%\FermionaPlay\RewardDesk.
 [Code]
 function Guard(): String;
 var Locator, Services, Items: Variant;
@@ -42,8 +42,8 @@ begin
   try
     Locator := CreateOleObject('WbemScripting.SWbemLocator');
     Services := Locator.ConnectServer('.', 'root\CIMV2');
-    Items := Services.ExecQuery('SELECT ProcessId FROM Win32_Process WHERE Name = ''obs64.exe'' OR Name = ''RewardDeskOBS.exe''');
-    if Items.Count > 0 then Result := 'Закройте OBS и Reward Desk OBS через Выход в трее. Данные не изменены.';
+    Items := Services.ExecQuery('SELECT ProcessId FROM Win32_Process WHERE Name = ''obs64.exe'' OR Name = ''RewardDeskOBS.exe'' OR Name = ''RewardDesk.exe''');
+    if Items.Count > 0 then Result := 'Закройте OBS и обе версии Reward Desk через Выход в трее. Данные не изменены.';
   except
     Result := 'Не удалось проверить процессы. Установка отменена.';
   end;

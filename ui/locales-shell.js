@@ -1,5 +1,14 @@
 (() => {
   const messages = [
+    ["После проигрывания баллы можно вернуть в истории. Старые покупки, уже выполненные на Twitch, вернуть нельзя.", "Points remain refundable in history after playback. Older purchases already fulfilled on Twitch cannot be refunded.", "Після відтворення бали можна повернути в історії. Старі покупки, вже виконані на Twitch, повернути не можна."],
+    ["Отменить эту покупку и вернуть доступные баллы зрителю?", "Cancel this purchase and refund available points to the viewer?", "Скасувати цю покупку та повернути доступні бали глядачу?"],
+    ["Вернуть баллы", "Refund points", "Повернути бали"],
+    ["Показывать в Twitch", "Show on Twitch", "Показувати на Twitch"],
+    ["Сейчас на Twitch", "Currently on Twitch", "Зараз на Twitch"],
+    ["Скрыта", "Hidden", "Прихована"],
+    ["Лимит награды / недоступна", "Reward limit / unavailable", "Ліміт нагороди / недоступна"],
+    ["Перезарядка", "Cooldown", "Перезаряджання"],
+    ["Доступна", "Available", "Доступна"],
     ["Свернуть в трей", "Minimize to tray", "Згорнути в трей"],
     ["Свернуть", "Minimize", "Згорнути"],
     ["Развернуть или восстановить", "Maximize or restore", "Розгорнути або відновити"],
@@ -450,7 +459,7 @@
       "Постійне посилання для джерела «Браузер» в OBS, розмір 1920 × 1080. Посилання містить ключ доступу: не публікуйте його.",
     ],
   ];
-  RewardI18n.register({
+RewardI18n.register({
     en: Object.fromEntries(messages.map(([source, en]) => [source, en])),
     uk: Object.fromEntries(messages.map(([source, , uk]) => [source, uk])),
   });

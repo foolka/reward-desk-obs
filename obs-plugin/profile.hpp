@@ -8,10 +8,10 @@
 #include <QDir>
 
 inline QString rewardProfilePath() {
-    // Electron appData is roaming; Qt GenericDataLocation is local on Windows.
+    // Both products use the same backend descriptor, independent of who started it.
     PWSTR roaming = nullptr;
-    const auto result = SHGetKnownFolderPath(FOLDERID_RoamingAppData, KF_FLAG_DEFAULT, nullptr, &roaming);
+    const auto result = SHGetKnownFolderPath(FOLDERID_LocalAppData, KF_FLAG_DEFAULT, nullptr, &roaming);
     const auto path = SUCCEEDED(result) && roaming ? QString::fromWCharArray(roaming) : QString{};
     CoTaskMemFree(roaming);
-    return path.isEmpty() ? QString{} : QDir(path).filePath("RewardDeskOBS");
+    return path.isEmpty() ? QString{} : QDir(path).filePath("FermionaPlay/RewardDesk");
 }

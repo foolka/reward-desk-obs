@@ -180,7 +180,7 @@ test("channel edits preserve media, IDs and other rewards and sync local setting
   const body = f.requests.find((r) => r.method === "PATCH").body;
   assert.equal(body.is_paused, true);
   assert.equal(body.is_max_per_user_per_stream_enabled, true);
-  assert.equal(body.should_redemptions_skip_request_queue, true);
+  assert.equal(body.should_redemptions_skip_request_queue, undefined);
   assert.equal(f.logs.length, 1);
 });
 test("price-only edit sends only price, including for manageable reward without local media", async (t) => {

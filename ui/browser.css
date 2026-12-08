@@ -1,4 +1,10 @@
 .browser-editor .window-titlebar { display: none; }
+.shared-desktop .window-titlebar {
+	display: flex;
+}
+.shared-desktop #browser-disconnected {
+	top: 40px;
+}
 .browser-editor main > .workspace {
   max-width: none;
   margin-inline: 0;

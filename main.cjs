@@ -39,6 +39,10 @@ const {
 } = require("./core/profile.cjs");
 const { readRecovery, restoreMissing } = require("./core/profile-recovery.cjs");
 const { startupNotice } = require("./core/startup-notice.cjs");
+const { startInTray } = require("./core/startup-mode.cjs");
+const { sharedRoot, prepareShared, SharedRuntime, readEndpoint } = require("./core/shared-profile.cjs");
+const { PrivateStorage } = require("./core/private-storage.cjs");
+const trayStartup = startInTray(process.argv);
 const test = process.argv.includes("--test-mode");
 const product = require("./core/product.cjs");
 const { obsPlugin, profileName } = product;
@@ -46,6 +50,7 @@ const obsParent = Number(process.argv[process.argv.indexOf("--obs-parent") + 1])
 let profileError;
 try {
   if (test) selectProfile(path.join(app.getPath("appData"), obsPlugin ? "RewardDesk" : "RewardDeskOBS"), true, process.env.REWARD_DESK_TEST_DATA);
+  if (test) selectProfile(sharedRoot(), true, process.env.REWARD_DESK_TEST_DATA);
   app.setPath(
     "userData",
     selectProfile(
@@ -76,8 +81,9 @@ let win,
   closing = false,
   flushing = false,
   serial = Promise.resolve();
-const root = app.getPath("userData");
+let root = app.getPath("userData"), runtime, privateStorage, proxyMode = false;
 function privateSave(name, value) {
+  if (privateStorage) return privateStorage.save(name, value);
   if (!safeStorage.isEncryptionAvailable())
     throw Error("Защищённое хранилище Windows недоступно");
   const file = path.join(root, name);
@@ -86,6 +92,7 @@ function privateSave(name, value) {
   fs.renameSync(file + ".tmp", file);
 }
 function privateLoad(name) {
+  if (privateStorage) return privateStorage.load(name);
   const file = path.join(root, name);
   if (!fs.existsSync(file)) return null;
   try {
@@ -99,8 +106,10 @@ function privateLoad(name) {
 function snapshot() {
   return {
     version: app.getVersion(),
+    productName: product.name,
     preferences: preferences(store),
     rewards: store.rewards(),
+    rewardAvailability: Object.fromEntries(store.rewards().map(r => [r.id, store.meta("rewardAvailability:" + r.id, null)])),
     groups: groups?.list() || [],
     drafts: store.drafts(),
     media: store.all("media"),
@@ -115,6 +124,7 @@ function snapshot() {
     clientId: store.meta("clientId", require("./twitch-client.json").clientId),
     twitch: twitch.status,
     chat: twitch.chat.view(),
+    steam: twitch.steam.view(),
     overlay: overlay.view(),
     obsRecovery: obsRecovery?.view() || {},
     paused: store.meta("paused", false),
@@ -154,7 +164,7 @@ function applyPreferences() {
   return value;
 }
 app.on("second-instance", (_, argv) => {
-  if (win && !argv.includes("--obs-plugin")) show();
+  if (win && !argv.includes("--obs-plugin") && !startInTray(argv)) show();
 });
 app
   .whenReady()
@@ -163,7 +173,54 @@ app
     if (profileError) throw profileError;
     fs.mkdirSync(root, { recursive: true });
     assertProfileLocation(root);
+    if (!test || process.env.REWARD_DESK_TEST_SHARED) {
+      const destination = test ? process.env.REWARD_DESK_TEST_SHARED : sharedRoot();
+      if (test) {
+        for (const name of ["RewardDesk", "RewardDeskOBS"])
+          selectProfile(path.join(app.getPath("appData"), name), true, destination);
+        selectProfile(sharedRoot(), true, destination);
+      }
+      const checkClosed = () => {
+        if (test) return;
+        const script = `Get-CimInstance Win32_Process -Filter "Name='RewardDesk.exe' OR Name='RewardDeskOBS.exe'" | Where-Object { $_.ProcessId -ne ${process.pid} -and $_.CommandLine -notmatch '--type=' } | Select-Object -ExpandProperty ProcessId`;
+        const output = require("node:child_process").execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], { encoding: "utf8", windowsHide: true });
+        if (output.trim()) throw Error("Для первого объединения закройте Reward Desk и OBS. Старые базы не изменены.");
+      };
+      if (!fs.existsSync(destination)) checkClosed();
+      root = await prepareShared({
+        destination,
+        candidates: test ? [] : [
+          { root: path.join(app.getPath("appData"), "RewardDesk"), scope: "app" },
+          { root: path.join(app.getPath("appData"), "RewardDeskOBS"), scope: "obs" },
+        ],
+        choose: async candidates => {
+          const label = item => `${item.scope === "obs" ? "Плагин OBS" : "Программа"}: ${item.counts.rewards || 0} наград, ${item.counts.media || 0} файлов, ${item.counts.jobs || 0} записей истории, ${item.counts.steam_requests || 0} росписей Steam\n${item.root}`;
+          const answer = await dialog.showMessageBox({ type: "question", title: "Общие данные Reward Desk", message: "Какую базу использовать в программе и плагине?", detail: candidates.map(label).join("\n\n") + "\n\nОбе старые папки останутся без изменений. Выбранная база, медиа и вход Twitch станут общими. Обновите обе версии Reward Desk до 0.15.1 или новее.", buttons: ["Отмена", ...candidates.map(item => item.scope === "obs" ? "Взять базу плагина" : "Взять базу программы")], defaultId: 0, cancelId: 0 });
+          checkClosed();
+          return candidates[answer.response - 1]?.scope;
+        },
+      });
+      runtime = new SharedRuntime(root);
+      if (!runtime.claim()) {
+        if (obsPlugin) { app.quit(); return; }
+        let endpoint;
+        for (let attempt = 0; attempt < 30; attempt++) {
+          try { endpoint = readEndpoint(root); break; }
+          catch { await new Promise(resolve => setTimeout(resolve, 500)); }
+        }
+        if (!endpoint) throw Error("Общий обработчик запускается или недоступен. Повторите запуск Reward Desk через несколько секунд.");
+        proxyMode = true;
+        await require("./core/shared-window.cjs").openSharedWindow({ endpoint, test, trayStartup });
+        return;
+      }
+    }
+    fs.mkdirSync(root, { recursive: true });
+    assertProfileLocation(root);
     assertProfileDatabase(root);
+    if (runtime) {
+      privateStorage = new PrivateStorage(root, { legacyRoots: [app.getPath("userData")] });
+      privateStorage.initialize();
+    }
     store = new Store(root);
     applyPreferences();
     rememberProfile(root, store);
@@ -231,7 +288,7 @@ app
     });
     const icon = path.join(__dirname, "assets/icon.png");
     win = new BrowserWindow({
-      show: !obsPlugin,
+      show: !obsPlugin && !trayStartup,
       width: 1240,
       height: 860,
       minWidth: 760,
@@ -259,6 +316,7 @@ app
       applyPreferences();
       tray.on("double-click", show);
     }
+    if (!obsPlugin && trayStartup && !tray) win.show();
     win.on("close", (event) => {
       if (!closing) {
         event.preventDefault();
@@ -271,6 +329,7 @@ app
         event.returnValue = preferences(store);
       else event.returnValue = null;
     });
+    if (!obsPlugin) require('./core/taskbar.cjs').attachTaskbar({ app, shell, ipcMain, win, test, name: 'Reward Desk', appId: product.appUserModelId });
     ipcMain.handle("command", (event, command, arg) => {
       if (
         event.sender !== win.webContents ||
@@ -300,7 +359,7 @@ app
       }
     });
     await win.loadFile(path.join(__dirname, obsPlugin ? "ui/service.html" : "ui/index.html"));
-    if (obsPlugin) control = new Control({
+    if (obsPlugin || runtime) control = new Control({
       root, snapshot,
       desktopVisible: () => win.isVisible(),
       execute: (command, arg, context) => {
@@ -320,19 +379,20 @@ app
         serial = next.catch(() => {});
         return next;
       },
-      openEditor: async (url) => {
+      openEditor: async (url, { external = true } = {}) => {
+        if (!external && control.editorActive()) throw Error("Редактор уже открыт. Закройте его вкладку и снова откройте Reward Desk.");
         if (!control.editorActive()) {
           await win.webContents.executeJavaScript("window.releaseEditor()");
           win.hide();
         }
-        if (!test) await shell.openExternal(url);
+        if (!test && external) await shell.openExternal(url);
       },
     });
     if (control) await control.start();
     if (obsPlugin && Number.isSafeInteger(obsParent) && obsParent > 0) {
       setInterval(() => {
         try { process.kill(obsParent, 0); }
-        catch (e) { if (e.code === "ESRCH") app.quit(); }
+        catch (e) { if (e.code === "ESRCH" && !control?.editorActive()) app.quit(); }
       }, 5000).unref();
     }
     if (!test) {
@@ -403,6 +463,11 @@ async function execute(command, arg, context = {}) {
       if (obsPlugin) throw Error("Обновление плагина устанавливается отдельным установщиком после закрытия OBS.");
       if (test || !app.isPackaged)
         throw Error("Обновление доступно только в установленной программе");
+      if (runtime) {
+        const running = require("node:child_process").execFileSync("tasklist.exe", ["/FI", "IMAGENAME eq obs64.exe", "/FO", "CSV", "/NH"], { encoding: "utf8", windowsHide: true });
+        if (/^"obs64\.exe"/im.test(running) || control?.editorActive())
+          throw Error("Перед обновлением общей базы закройте OBS и другие окна редактора. Затем обновите Reward Desk из окна программы.");
+      }
       const busy = () =>
         store
           .jobs()
@@ -450,6 +515,39 @@ async function execute(command, arg, context = {}) {
       }
       break;
     }
+    case "steam-draft":
+      twitch.steam.stash(arg);
+      return;
+    case "steam-save":
+      twitch.steam.save(arg);
+      if (!test && twitch.steam.config().remoteId) await twitch.steam.publish();
+      break;
+    case "steam-publish":
+      if (test) throw Error("Twitch отключён в тестовом режиме");
+      await twitch.steam.publish();
+      break;
+    case "steam-complete":
+    case "steam-refund":
+      twitch.steam.decide(arg, command === "steam-complete" ? "FULFILLED" : "CANCELED");
+      if (!test) void twitch.steam.tick();
+      break;
+    case "steam-url":
+      twitch.steam.editUrl(arg.id, arg.url);
+      break;
+    case "steam-open": {
+      const url = twitch.steam.openUrl(arg);
+      if (!test) await shell.openExternal(url);
+      return url;
+    }
+    case "steam-demo":
+      twitch.steam.addDemo();
+      break;
+    case "steam-clear-demo":
+      twitch.steam.clearDemo();
+      break;
+    case "steam-refresh":
+      if (!test) await twitch.steam.tick();
+      break;
     case "channel-list":
       if (test) throw Error("Twitch отключён в тестовом режиме");
       return channelRewards.list();
@@ -593,6 +691,8 @@ async function execute(command, arg, context = {}) {
     }
     case "pause":
       store.setMeta("paused", !!arg);
+      twitch.lastRewards = 0;
+      if (!test) void twitch.tick();
       break;
     case "stop": {
       const j = engine.playing();
@@ -605,9 +705,13 @@ async function execute(command, arg, context = {}) {
     case "retry":
       engine.retry(arg);
       break;
-    case "cancel":
+    case "cancel": {
+      const job = store.job(arg);
+      if (job?.refundable) twitch.assertOwner(job);
+      if (job?.state === "playing") overlay.stopPlayback();
       engine.cancel(arg);
       break;
+    }
     case "copy-url":
       clipboard.writeText(overlay.url());
       return;
@@ -693,6 +797,7 @@ async function execute(command, arg, context = {}) {
   return snapshot();
 }
 app.on("before-quit", (event) => {
+  if (proxyMode) return;
   if (closing) return;
   if (win && !win.isDestroyed() && !flushing) {
     event.preventDefault();
@@ -752,6 +857,7 @@ function cleanup() {
   overlay?.close();
   tray?.destroy();
   store?.close();
+  runtime?.release();
 }
 app.on("window-all-closed", () => {
   if (!tray) app.quit();

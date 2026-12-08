@@ -139,9 +139,10 @@ void RewardDock::disconnected(const QString &reason) {
     startButton->show();
 }
 void RewardDock::accept(const QJsonObject &value) {
+    started = false;
     online = true; language = value["preferences"].toObject()["language"].toString("ru");
     paused = value["paused"].toBool(); pauseButton->setChecked(paused); labels();
-    heading->setText("Reward Desk OBS " + value["version"].toString());
+    heading->setText(value["productName"].toString("Reward Desk OBS") + " " + value["version"].toString());
     for (auto button : {pauseButton, editorButton, copyButton, updateButton}) button->setEnabled(true);
     startButton->hide();
     connection->setText(value["connected"].toBool() ? "Twitch · " + value["account"].toString() : text("Twitch не подключён", "Twitch не підключено", "Twitch is disconnected"));
@@ -165,5 +166,7 @@ void RewardDock::accept(const QJsonObject &value) {
     QStringList lines;
     for (const auto &entry : value["logs"].toArray()) lines << entry.toObject()["message"].toString();
     const auto content = lines.join("\n"); if (log->toPlainText() != content) log->setPlainText(content);
+    if (value["productName"].toString() == "Reward Desk")
+        update->setText(status == "available" ? text("Доступно обновление программы Reward Desk. Закройте OBS и обновите программу.", "Доступне оновлення програми Reward Desk. Закрийте OBS та оновіть програму.", "Reward Desk app update available. Close OBS and update the app.") : text("Обновления программы Reward Desk: ", "Оновлення програми Reward Desk: ", "Reward Desk app updates: ") + update->text());
     log->setVisible(!lines.isEmpty()); logEmpty->setVisible(lines.isEmpty());
 }
