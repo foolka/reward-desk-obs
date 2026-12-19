@@ -1,7 +1,7 @@
 {
   "name": "reward-desk-obs",
   "productName": "Reward Desk OBS",
-  "version": "0.15.1",
+  "version": "0.15.2",
   "private": true,
   "description": "Independent OBS Studio plugin for Twitch sound and video rewards",
   "author": "FermionaPlay",

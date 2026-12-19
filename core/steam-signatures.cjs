@@ -3,13 +3,13 @@ const { initialReward, normalizeSettings, twitchFields } = require("./model.cjs"
 
 const CONFIG = "steamSignatures:reward";
 const ENDPOINT = "channel_points/custom_rewards";
-const PROMPT = "Пришли ссылку на свой профиль Steam. Открой комментарии для всех, чтобы я мог оставить роспись. Ссылка будет видна в чате Twitch.";
+const PROMPT = "Пришли ссылку на свой профиль Steam и открой комментарии для всех. Чтобы чат был чище, можно поставить точку перед ссылкой: .https://… Ссылка всё равно может быть видна в чате Twitch.";
 
 // Accept profile pages only; never open arbitrary viewer-supplied destinations.
 function profileUrl(value) {
 	if (typeof value !== "string" || value.length > 500 || /[\s\\\x00-\x1f]/u.test(value.trim()))
 		throw Error("Нужна ссылка steamcommunity.com/id/имя или steamcommunity.com/profiles/SteamID64");
-	const raw = value.trim();
+	const raw = value.trim().replace(/^\.(?=https?:\/\/|(?:www\.)?steamcommunity\.com\/)/i, "");
 	let url;
 	try { url = new URL(/^https?:\/\//i.test(raw) ? raw : "https://" + raw); }
 	catch { throw Error("Неверная ссылка на профиль Steam"); }

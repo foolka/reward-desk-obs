@@ -62,6 +62,23 @@ test("Steam profile links normalize safely without querying or opening remote pa
 		assert.throws(() => profileUrl(url), undefined, String(url));
 });
 
+test("a viewer's leading dot is removed only for validated Steam profile links", async t => {
+	const f = fixture(t);
+	await f.twitch.steam.publish();
+	assert.equal(f.rewards[0].prompt, PROMPT);
+	assert.ok(PROMPT.includes(".https://"));
+	const input = ".https://steamcommunity.com/id/Viewer_1/?ref=chat";
+	const row = f.redeem("dotted", input);
+	assert.equal(row.input, input);
+	assert.equal(f.twitch.steam.openUrl(row.id), "https://steamcommunity.com/id/Viewer_1");
+	assert.equal(profileUrl(" .steamcommunity.com/profiles/76561198000000000 "), "https://steamcommunity.com/profiles/76561198000000000");
+	for (const link of ["..https://steamcommunity.com/id/me", ".https://steamcommunity.com.evil.test/id/me",
+		".https://steamcommunity.com@evil.test/id/me", ".текст"]) {
+		assert.throws(() => profileUrl(link));
+	}
+	assert.equal(f.redeem("text", ".текст").url, "");
+});
+
 test("default prompt warns about open comments and public Twitch text", t => {
 	const f = fixture(t);
 	assert.match(PROMPT, /комментарии для всех/);
