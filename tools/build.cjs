@@ -1,4 +1,15 @@
+// Packager 20 imports the old plist default even for Windows-only builds.
+const plistAdapter = require('node:url').pathToFileURL(require.resolve('./plist-compat.mjs')).href;
+const plistHook = require('node:module').registerHooks({
+	resolve(id, context, next) {
+		if (id === 'plist' && context.parentURL?.includes('/@electron/')) {
+			return { url: plistAdapter, shortCircuit: true };
+		}
+		return next(id, context);
+	}
+});
 const { packager } = require("@electron/packager");
+plistHook.deregister();
 const fs = require("node:fs"),
   path = require("node:path");
 (async () => {

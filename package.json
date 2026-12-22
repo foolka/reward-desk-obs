@@ -30,6 +30,8 @@
     "lucide": "0.468.0"
   },
   "overrides": {
+    "plist": "5.0.1",
+    "semver@>=7 <7.8.6": "7.8.6",
     "@electron/asar": { "glob": "14.0.7", "minimatch": "11.0.10" },
     "cross-spawn": "7.1.2",
     "ws": "8.23.1"

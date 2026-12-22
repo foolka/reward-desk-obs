@@ -1,5 +1,7 @@
 # Reward Desk OBS
 
+**0.15.2 · Росписи Steam.** Очередь распознаёт ссылки вида .https://steamcommunity.com/id/имя/ и обычные ссылки. Ссылка открывается без начальной точки. Скрытие сообщения в чате не гарантируется. Перед установкой закройте OBS. Если используете обе версии, обновите их вместе.
+
 Самостоятельный бесплатный плагин для OBS Studio 32+ на Windows 10/11 x64: звуковые и видео-награды Twitch, рулетки, очередь и локальный редактор. Streamer.bot и отдельное приложение Reward Desk не нужны.
 
 [Скачать плагин](https://github.com/foolka/reward-desk-obs/releases/latest) · [Инструкции и скриншоты](https://fermionaplay.win/ru/apps/reward-desk-obs/) · [Отдельное приложение](https://github.com/foolka/reward-desk)
